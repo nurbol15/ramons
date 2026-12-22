@@ -23,17 +23,26 @@ async function kvGet(kvUrl, kvToken, key) {
   if (!res.ok) return null;
   const data = await res.json();
   if (!data || data.result == null) return null;
-  return typeof data.result === "string" ? JSON.parse(data.result) : data.result;
+  let parsed = data.result;
+  while (typeof parsed === "string") {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      break;
+    }
+  }
+  if (!Array.isArray(parsed)) return null;
+  return parsed.filter((item) => item && typeof item === "object" && !Array.isArray(item));
 }
 
 async function kvSet(kvUrl, kvToken, key, value) {
-  const res = await fetch(`${kvUrl}/set/${encodeURIComponent(key)}`, {
+  const res = await fetch(kvUrl, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${kvToken}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(JSON.stringify(value)),
+    body: JSON.stringify(["SET", key, JSON.stringify(value)]),
   });
   return res.ok;
 }
