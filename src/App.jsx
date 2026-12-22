@@ -10,6 +10,12 @@ import ProductDetailModal from "./components/ProductDetailModal";
 import AdminAuth from "./components/AdminAuth";
 import AdminPanel from "./components/AdminPanel";
 import { ambientMusic } from "./utils/ambientMusic";
+import {
+  fetchCloudOrders,
+  postCloudOrderAction,
+  fetchCloudProducts,
+  saveCloudProducts,
+} from "./utils/cloudStore";
 
 const DEFAULT_ADMINS = [
   {
@@ -111,6 +117,37 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("ramons_current_admin", JSON.stringify(currentAdmin));
   }, [currentAdmin]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [ordRes, prodRes] = await Promise.all([
+        fetchCloudOrders(),
+        fetchCloudProducts(),
+      ]);
+      if (!active) return;
+      if (ordRes?.configured && Array.isArray(ordRes.orders)) {
+        setOrders(ordRes.orders);
+      }
+      if (prodRes?.configured && Array.isArray(prodRes.products) && prodRes.products.length > 0) {
+        setProducts(prodRes.products);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view !== "admin" || !currentAdmin) return;
+    const id = window.setInterval(async () => {
+      const ordRes = await fetchCloudOrders();
+      if (ordRes?.configured && Array.isArray(ordRes.orders)) {
+        setOrders(ordRes.orders);
+      }
+    }, 8000);
+    return () => window.clearInterval(id);
+  }, [view, currentAdmin]);
 
   useEffect(() => {
     localStorage.setItem("ramons_cart", JSON.stringify(cart));
@@ -217,11 +254,19 @@ export default function App() {
   };
 
   const handleAddProduct = (newProduct) => {
-    setProducts((prev) => [newProduct, ...prev]);
+    setProducts((prev) => {
+      const next = [newProduct, ...prev];
+      saveCloudProducts(next);
+      return next;
+    });
   };
 
   const handleDeleteProduct = (id) => {
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+    setProducts((prev) => {
+      const next = prev.filter((p) => p.id !== id);
+      saveCloudProducts(next);
+      return next;
+    });
     setCart((prev) => prev.filter((item) => item.product.id !== id));
   };
 
@@ -245,16 +290,19 @@ export default function App() {
     };
     setOrders((prev) => [newOrder, ...prev]);
     setCart([]);
+    postCloudOrderAction({ action: "place", order: newOrder });
   };
 
   const handleAcceptOrder = (orderId) => {
     setOrders((prev) =>
       prev.map((o) => (o.id === orderId ? { ...o, status: "accepted" } : o))
     );
+    postCloudOrderAction({ action: "accept", orderId });
   };
 
   const handleDeleteOrder = (orderId) => {
     setOrders((prev) => prev.filter((o) => o.id !== orderId));
+    postCloudOrderAction({ action: "delete", orderId });
   };
 
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0);
