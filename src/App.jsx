@@ -129,12 +129,27 @@ export default function App() {
       if (ordRes?.configured && Array.isArray(ordRes.orders)) {
         setOrders(ordRes.orders);
       }
-      if (prodRes?.configured && Array.isArray(prodRes.products) && prodRes.products.length > 0) {
+      if (prodRes?.configured && Array.isArray(prodRes.products)) {
         setProducts(prodRes.products);
       }
     })();
     return () => {
       active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const syncProducts = async () => {
+      const prodRes = await fetchCloudProducts();
+      if (prodRes?.configured && Array.isArray(prodRes.products)) {
+        setProducts(prodRes.products);
+      }
+    };
+    const intervalId = window.setInterval(syncProducts, 10000);
+    window.addEventListener("focus", syncProducts);
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", syncProducts);
     };
   }, []);
 
