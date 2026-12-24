@@ -135,14 +135,15 @@ class AmbientMusicEngine {
 
     const phrase = phrases[this.phraseIndex % phrases.length];
     const now = this.ctx.currentTime + 0.05;
-    const phraseDuration = 7.0;
+    // Slight overlap (8.2s duration vs 6.4s interval) prevents any pause between phrases
+    const phraseDuration = 8.2;
 
     phrase.drone.forEach((freq, idx) => {
       this.playNeyDrone(freq, phraseDuration, now, idx === 0 ? 0.095 : 0.055);
     });
 
     phrase.melody.forEach((note) => {
-      this.playOudPluck(note.f, now + note.t, 2.4, 0.095);
+      this.playOudPluck(note.f, now + note.t, 2.6, 0.095);
     });
 
     this.phraseIndex += 1;
@@ -171,7 +172,7 @@ class AmbientMusicEngine {
         if (this.isPlaying && this.ctx?.state === "running") {
           this.schedulePhrase();
         }
-      }, 6800);
+      }, 6400);
     }
 
     if (!this.isMuted && this.masterGain) {

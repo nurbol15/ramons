@@ -142,7 +142,11 @@ export default function App() {
     const syncProducts = async () => {
       const prodRes = await fetchCloudProducts();
       if (prodRes?.configured && Array.isArray(prodRes.products)) {
-        setProducts(prodRes.products);
+        setProducts((prev) =>
+          JSON.stringify(prev) === JSON.stringify(prodRes.products)
+            ? prev
+            : prodRes.products
+        );
       }
     };
     const intervalId = window.setInterval(syncProducts, 10000);
@@ -158,7 +162,11 @@ export default function App() {
     const id = window.setInterval(async () => {
       const ordRes = await fetchCloudOrders();
       if (ordRes?.configured && Array.isArray(ordRes.orders)) {
-        setOrders(ordRes.orders);
+        setOrders((prev) =>
+          JSON.stringify(prev) === JSON.stringify(ordRes.orders)
+            ? prev
+            : ordRes.orders
+        );
       }
     }, 8000);
     return () => window.clearInterval(id);
