@@ -53,16 +53,22 @@ export default function AdminPanel({
   const [customColorName, setCustomColorName] = useState("");
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [isProcessingImage, setIsProcessingImage] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const fileInputRef = useRef(null);
 
   const handleImageFileChange = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setIsProcessingImage(true);
     const reader = new FileReader();
     reader.onload = (ev) => {
       const dataUrl = ev.target?.result;
-      if (typeof dataUrl !== "string") return;
+      if (typeof dataUrl !== "string") {
+        setIsProcessingImage(false);
+        return;
+      }
 
       const img = new Image();
       img.onload = () => {
@@ -78,10 +84,15 @@ export default function AdminPanel({
         } else {
           setImage(dataUrl);
         }
+        setIsProcessingImage(false);
       };
-      img.onerror = () => setImage(dataUrl);
+      img.onerror = () => {
+        setImage(dataUrl);
+        setIsProcessingImage(false);
+      };
       img.src = dataUrl;
     };
+    reader.onerror = () => setIsProcessingImage(false);
     reader.readAsDataURL(file);
   };
 
@@ -186,8 +197,9 @@ export default function AdminPanel({
     setCustomColorName("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (isProcessingImage || isSaving) return;
     setError("");
     setSuccess("");
 
@@ -197,7 +209,8 @@ export default function AdminPanel({
       return;
     }
 
-    onAddProduct({
+    setIsSaving(true);
+    await onAddProduct({
       id: `rm-${Date.now()}`,
       category,
       nameUz: nameUz.trim(),
@@ -209,6 +222,7 @@ export default function AdminPanel({
       sizes,
       colors,
     });
+    setIsSaving(false);
 
     setNameUz("");
     setNameRu("");
@@ -975,7 +989,12 @@ export default function AdminPanel({
                     />
                   </div>
 
-                  <button type="submit" className="btn-primary" style={{ width: "100%" }}>
+                  <button
+                    type="submit"
+                    className="btn-primary"
+                    style={{ width: "100%", opacity: isProcessingImage || isSaving ? 0.65 : 1 }}
+                    disabled={isProcessingImage || isSaving}
+                  >
                     <Plus size={16} />
                     <span>{t.adminPanel.submitAdd}</span>
                   </button>
