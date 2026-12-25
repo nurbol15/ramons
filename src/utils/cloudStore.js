@@ -1,6 +1,6 @@
 export async function fetchCloudOrders() {
   try {
-    const res = await fetch("/api/orders", { cache: "no-store" });
+    const res = await fetch(`/api/orders?_t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return { configured: false, orders: null };
     return await res.json();
   } catch {
@@ -24,7 +24,7 @@ export async function postCloudOrderAction(payload) {
 
 export async function fetchCloudProducts() {
   try {
-    const res = await fetch("/api/products", { cache: "no-store" });
+    const res = await fetch(`/api/products?_t=${Date.now()}`, { cache: "no-store" });
     if (!res.ok) return { configured: false, products: null };
     return await res.json();
   } catch {
@@ -32,12 +32,12 @@ export async function fetchCloudProducts() {
   }
 }
 
-export async function saveCloudProducts(products) {
+export async function postCloudProductAction(payload) {
   try {
     const res = await fetch("/api/products", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ products }),
+      body: JSON.stringify(payload),
     });
     if (!res.ok) return null;
     return await res.json();

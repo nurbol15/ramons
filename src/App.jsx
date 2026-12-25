@@ -14,7 +14,7 @@ import {
   fetchCloudOrders,
   postCloudOrderAction,
   fetchCloudProducts,
-  saveCloudProducts,
+  postCloudProductAction,
 } from "./utils/cloudStore";
 
 const DEFAULT_ADMINS = [
@@ -149,8 +149,11 @@ export default function App() {
         );
       }
     };
-    const intervalId = window.setInterval(syncProducts, 10000);
+    const intervalId = window.setInterval(syncProducts, 5000);
     window.addEventListener("focus", syncProducts);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") syncProducts();
+    });
     return () => {
       window.clearInterval(intervalId);
       window.removeEventListener("focus", syncProducts);
@@ -276,21 +279,21 @@ export default function App() {
     setCart((prev) => prev.filter((item) => item.key !== key));
   };
 
-  const handleAddProduct = (newProduct) => {
-    setProducts((prev) => {
-      const next = [newProduct, ...prev];
-      saveCloudProducts(next);
-      return next;
-    });
+  const handleAddProduct = async (newProduct) => {
+    setProducts((prev) => [newProduct, ...prev]);
+    const res = await postCloudProductAction({ action: "add", product: newProduct });
+    if (res?.configured && Array.isArray(res.products)) {
+      setProducts(res.products);
+    }
   };
 
-  const handleDeleteProduct = (id) => {
-    setProducts((prev) => {
-      const next = prev.filter((p) => p.id !== id);
-      saveCloudProducts(next);
-      return next;
-    });
+  const handleDeleteProduct = async (id) => {
+    setProducts((prev) => prev.filter((p) => p.id !== id));
     setCart((prev) => prev.filter((item) => item.product.id !== id));
+    const res = await postCloudProductAction({ action: "delete", productId: id });
+    if (res?.configured && Array.isArray(res.products)) {
+      setProducts(res.products);
+    }
   };
 
   const handlePlaceOrder = ({ customerName, customerPhone, items, total }) => {

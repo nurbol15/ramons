@@ -48,7 +48,7 @@ async function kvSet(kvUrl, kvToken, key, value) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, proxy-revalidate");
   const { url: KV_URL, token: KV_TOKEN } = resolveKvConfig();
 
   if (!KV_URL || !KV_TOKEN) {
@@ -63,10 +63,29 @@ export default async function handler(req, res) {
 
     if (req.method === "POST") {
       const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body || {};
+
+      if (body.action === "add" && body.product) {
+        const current = (await kvGet(KV_URL, KV_TOKEN, KEY)) || [];
+        const next = [body.product, ...current.filter((p) => p.id !== body.product.id)];
+        const ok = await kvSet(KV_URL, KV_TOKEN, KEY, next);
+        if (!ok) return res.status(500).json({ error: "Failed to save product to KV" });
+        return res.status(200).json({ configured: true, products: next });
+      }
+
+      if (body.action === "delete" && body.productId) {
+        const current = (await kvGet(KV_URL, KV_TOKEN, KEY)) || [];
+        const next = current.filter((p) => p.id !== body.productId);
+        const ok = await kvSet(KV_URL, KV_TOKEN, KEY, next);
+        if (!ok) return res.status(500).json({ error: "Failed to delete product from KV" });
+        return res.status(200).json({ configured: true, products: next });
+      }
+
       if (Array.isArray(body.products)) {
-        await kvSet(KV_URL, KV_TOKEN, KEY, body.products);
+        const ok = await kvSet(KV_URL, KV_TOKEN, KEY, body.products);
+        if (!ok) return res.status(500).json({ error: "Failed to save products to KV" });
         return res.status(200).json({ configured: true, products: body.products });
       }
+
       return res.status(400).json({ error: "Invalid products payload" });
     }
 

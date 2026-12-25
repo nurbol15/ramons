@@ -66,7 +66,7 @@ export default function AdminPanel({
 
       const img = new Image();
       img.onload = () => {
-        const maxWidth = 800;
+        const maxWidth = 540;
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(img.width * scale);
@@ -74,7 +74,7 @@ export default function AdminPanel({
         const ctx = canvas.getContext("2d");
         if (ctx) {
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          setImage(canvas.toDataURL("image/jpeg", 0.82));
+          setImage(canvas.toDataURL("image/jpeg", 0.72));
         } else {
           setImage(dataUrl);
         }
