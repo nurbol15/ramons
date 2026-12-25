@@ -31,6 +31,22 @@ function isAdminRoute() {
   return path === "/admin" || window.location.hash === "#/admin";
 }
 
+function safeGetItem(key, fallback = null) {
+  try {
+    return localStorage.getItem(key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function safeSetItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore storage quota or restricted WebView errors
+  }
+}
+
 function readStorage(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -41,8 +57,8 @@ function readStorage(key, fallback) {
 }
 
 export default function App() {
-  const [lang, setLang] = useState(() => localStorage.getItem("ramons_lang") || "uz");
-  const [theme, setTheme] = useState(() => localStorage.getItem("ramons_theme") || "light");
+  const [lang, setLang] = useState(() => safeGetItem("ramons_lang", "uz"));
+  const [theme, setTheme] = useState(() => safeGetItem("ramons_theme", "light"));
   const [view, setViewState] = useState(() => (isAdminRoute() ? "admin" : "store"));
   const [activeCategory, setActiveCategory] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -50,8 +66,8 @@ export default function App() {
 
   const [products, setProducts] = useState(() => {
     const saved = readStorage("ramons_mens_products_v1", INITIAL_PRODUCTS);
-    if (!localStorage.getItem("ramons_footwear_v2_added")) {
-      localStorage.setItem("ramons_footwear_v2_added", "1");
+    if (!safeGetItem("ramons_footwear_v2_added")) {
+      safeSetItem("ramons_footwear_v2_added", "1");
       const existingIds = new Set(saved.map((p) => p.id));
       const newFootwear = INITIAL_PRODUCTS.filter(
         (p) => (p.id === "rm-109" || p.id === "rm-110") && !existingIds.has(p.id)
@@ -97,25 +113,25 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    localStorage.setItem("ramons_lang", lang);
+    safeSetItem("ramons_lang", lang);
     document.documentElement.lang = lang;
   }, [lang]);
 
   useEffect(() => {
-    localStorage.setItem("ramons_theme", theme);
+    safeSetItem("ramons_theme", theme);
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem("ramons_mens_products_v1", JSON.stringify(products));
+    safeSetItem("ramons_mens_products_v1", JSON.stringify(products));
   }, [products]);
 
   useEffect(() => {
-    localStorage.setItem("ramons_admins_v2", JSON.stringify(admins));
+    safeSetItem("ramons_admins_v2", JSON.stringify(admins));
   }, [admins]);
 
   useEffect(() => {
-    localStorage.setItem("ramons_current_admin", JSON.stringify(currentAdmin));
+    safeSetItem("ramons_current_admin", JSON.stringify(currentAdmin));
   }, [currentAdmin]);
 
   useEffect(() => {
@@ -176,11 +192,11 @@ export default function App() {
   }, [view, currentAdmin]);
 
   useEffect(() => {
-    localStorage.setItem("ramons_cart", JSON.stringify(cart));
+    safeSetItem("ramons_cart", JSON.stringify(cart));
   }, [cart]);
 
   useEffect(() => {
-    localStorage.setItem("ramons_orders_v1", JSON.stringify(orders));
+    safeSetItem("ramons_orders_v1", JSON.stringify(orders));
   }, [orders]);
 
   useEffect(() => {
